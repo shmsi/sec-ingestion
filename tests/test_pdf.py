@@ -1,28 +1,17 @@
 import base64
-from collections.abc import Iterator
 from io import BytesIO
 
 import pytest
 import requests
 from playwright.sync_api import Browser
-from playwright.sync_api import Error as PlaywrightError
 from pypdf import PdfReader
 
-from sec_ingestion.pdf import open_browser, render_pdf
+from sec_ingestion.pdf import render_pdf
 
 FILING_URL = "https://example.com/archives/1/0261/report.htm"
 PIXEL = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 )
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Browser]:
-    try:
-        with open_browser() as running_browser:
-            yield running_browser
-    except PlaywrightError as err:
-        pytest.skip(f"Chromium is not available: {err}")
 
 
 def test_renders_text_images_and_page_breaks(browser: Browser) -> None:

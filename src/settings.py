@@ -20,5 +20,7 @@ class Settings(BaseSettings):
     sec_tickers_url: HttpUrl
     sec_submissions_url: HttpUrl
     sec_archives_url: HttpUrl
+    # SEC allows 10 requests per second in total, across everything running in parallel.
+    sec_request_interval_seconds: float = Field(default=0.1, ge=0)
     sec_predecessor_ciks: dict[int, int] = {}
     log_level: Annotated[LogLevel, BeforeValidator(str.upper)] = "INFO"

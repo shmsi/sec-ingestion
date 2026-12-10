@@ -10,8 +10,6 @@ from settings import Settings
 logger = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 30
-# SEC allows at most 10 requests per second.
-REQUEST_INTERVAL_SECONDS = 0.1
 # Filed when a new company takes over the registration of an existing one.
 SUCCESSOR_FORM = "8-K12B"
 
@@ -89,7 +87,7 @@ class SecClient:
         self._settings = settings
 
     def _get(self, url: str) -> requests.Response:
-        time.sleep(REQUEST_INTERVAL_SECONDS)
+        time.sleep(self._settings.sec_request_interval_seconds)
         response = self._session.get(
             url,
             headers={"User-Agent": self._settings.user_agent},

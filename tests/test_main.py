@@ -62,12 +62,12 @@ def requested_urls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         return response
 
     monkeypatch.setattr(requests.Session, "get", fake_get)
-    monkeypatch.setattr("sec_ingestion.sec_client.REQUEST_INTERVAL_SECONDS", 0)
     monkeypatch.setenv("UA", "Test test@example.com")
     monkeypatch.setenv("SEC_TICKERS_URL", TICKERS_URL)
     monkeypatch.setenv("SEC_SUBMISSIONS_URL", "https://example.com/submissions")
     monkeypatch.setenv("SEC_ARCHIVES_URL", "https://example.com/archives")
     monkeypatch.setenv("SEC_PREDECESSOR_CIKS", "{}")
+    monkeypatch.setenv("SEC_REQUEST_INTERVAL_SECONDS", "0")
     return urls
 
 

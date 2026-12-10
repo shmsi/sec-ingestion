@@ -149,3 +149,34 @@ Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
 
 > yes
 
+## 2026-12-10 21:40:59 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> this looks like a classic data pipeline where we can use a DAG tool such as ariflow 
+> 
+> tickers -> [fetch htm report] -> [generate pdf report] 
+> 
+> this will help us to process tickers in parallel (without implementing any parallelism) with retries because there is rate limiting
+> In production scenario we can store the reports in a document store sucha as S3 and then pick it up in the next step 
+> 
+> To demonstrate this we can spin up airflow in docker compose with volume mounts one for htm and other one for the pdf
+
+## 2026-12-10 21:58:44 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> I have cleaned disc space docker should work now
+
+## 2026-12-10 22:06:35 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> lets add one change before we do more test, i think in the htm and pdf volumes we can add timestamped folder for better structure
+
+## 2026-12-10 22:15:37 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> push
+

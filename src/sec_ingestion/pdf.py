@@ -2,7 +2,6 @@ import logging
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 
-import requests
 from playwright.sync_api import Browser, Route, sync_playwright
 
 logger = logging.getLogger(__name__)
@@ -31,13 +30,13 @@ def render_pdf(
 
     Args:
         url: Address the HTML came from, used to resolve its image links.
-        fetch: Downloads an image; only called for files in the filing's own folder.
+        fetch: Loads an image; only called for files in the filing's own folder.
 
     Raises:
-        requests.RequestException: If an image cannot be downloaded.
+        OSError: If an image cannot be loaded, including failed downloads.
     """
     filing_folder = url.rsplit("/", 1)[0] + "/"
-    failures: list[requests.RequestException] = []
+    failures: list[OSError] = []
 
     def serve(route: Route) -> None:
         request = route.request
@@ -46,7 +45,7 @@ def render_pdf(
         elif request.resource_type == "image" and request.url.startswith(filing_folder):
             try:
                 route.fulfill(body=fetch(request.url))
-            except requests.RequestException as err:
+            except OSError as err:
                 failures.append(err)
                 route.abort()
         else:
