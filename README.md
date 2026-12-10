@@ -1,8 +1,8 @@
 # Notes From Author 
 
-This project is build by me using claude code (Opus 5.5). I used AI because it simply does not make sense to code by hand 
+This project is built by me using claude code (Opus 5.5). I used AI because it simply does not make sense to code by hand 
 anymore. I directed AI to use the tools I prefer (such as Pydantic, click, uv, ruff etc, for the latter two insructions come from my global CLAUDE.md).
-In the past, I have built far more complex data pipelines and python programs by manually. 
+In the past, I have built far more complex data pipelines and python programs manually. 
 
 I made sure that I understand everything in the repo and take full responsibilty for it. 
 
