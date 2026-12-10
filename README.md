@@ -15,6 +15,29 @@ Shamsi
 
 Command-line tool that downloads the latest 10-K (annual report) of one or more companies from SEC's EDGAR API and saves it as HTML or PDF. The same steps also run as an [Airflow pipeline](#airflow-pipeline).
 
+## Submission note
+
+**What I built**
+
+- A command-line tool that finds the latest 10-K of each given ticker and saves it as HTML or PDF. It works for all six companies in the assignment.
+- An Airflow pipeline that runs the same steps in parallel, with retries and within SEC's rate limit.
+- Tests that run without network access, and CI on every push.
+
+**What I skipped**
+
+- Retries in the command-line tool. The Airflow pipeline has them.
+- Searching SEC's older filing history, which matters only if a company has no 10-K among its recent filings.
+- Selecting individual sections of a report, such as Item 1A. I started on it, then dropped it in favor of the schema idea below.
+- Detecting reorganized companies automatically. They need an entry in `SEC_PREDECESSOR_CIKS`, as ExxonMobil does.
+- A production deployment: the Airflow setup is a local demo, and files are stored in local folders.
+
+**What I would do next**
+
+1. Run the pipeline daily and skip filings that were already processed, using SEC's accession number.
+2. Store the reports in S3 and expose them to other teams through an API.
+3. Retry only temporary errors, so that a mistyped ticker fails immediately.
+4. Test the Docker image and the DAG in CI.
+5. Extract the reports into a fixed schema, with an AI agent for the text and SEC's `companyfacts` API for the figures, to generate different kinds of reports.
 
 ## Setup
 
