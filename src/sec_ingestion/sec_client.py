@@ -1,11 +1,12 @@
 import logging
 import time
 from datetime import date
+from typing import Self
 
 import requests
 from pydantic import BaseModel, ConfigDict
 
-from settings import Settings
+from sec_ingestion.settings import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -80,11 +81,17 @@ def describe_missing_10k(submissions: dict) -> str:
 
 
 class SecClient:
-    """Client for SEC's EDGAR endpoints."""
+    """Client for SEC's EDGAR endpoints, used as a context manager."""
 
-    def __init__(self, session: requests.Session, settings: Settings) -> None:
-        self._session = session
+    def __init__(self, settings: Settings) -> None:
+        self._session = requests.Session()
         self._settings = settings
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_exc_info: object) -> None:
+        self._session.close()
 
     def _get(self, url: str) -> requests.Response:
         time.sleep(self._settings.sec_request_interval_seconds)

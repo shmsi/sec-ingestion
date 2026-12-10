@@ -24,7 +24,7 @@ Run commands from the repository root, where `.env` is. To get the reports of Ap
 uv run sec-ingestion AAPL META GOOGL AMZN NFLX GS --output pdf
 ```
 
-Files are saved as `downloads/<TICKER>-10k-<filing date>.pdf`.
+PDFs are saved as `downloads/<TICKER>-10k-<filing date>.pdf`. HTML reports get a folder of the same name, which also holds their images.
 
 | Option | Description | Default |
 |---|---|---|
@@ -93,13 +93,12 @@ Settings are read from environment variables or `.env`. Environment variables ta
 4. For PDF output, render the document and its images with headless Chromium.
 
 ```
-src/
-  main.py               command-line interface
+src/sec_ingestion/
+  cli.py                command-line interface
+  pipeline.py           fetch and PDF steps, used by the CLI and Airflow
+  sec_client.py         EDGAR API client
+  pdf.py                HTML to PDF rendering
   settings.py           configuration
-  sec_ingestion/
-    sec_client.py       EDGAR API client
-    pdf.py              HTML to PDF rendering
-    pipeline.py         fetch and PDF steps used by Airflow
 dags/
   sec_10k.py            Airflow DAG
 tests/
@@ -115,7 +114,6 @@ Design choices:
 ## Limitations
 
 - The command-line tool does not retry failed requests. The Airflow pipeline does.
-- The command-line tool saves HTML without its images. The Airflow pipeline stores both.
 - Only the recent filing history is searched. SEC keeps at least one year or 1,000 filings there, so a company that files late could be missed.
 - Exhibits are not included, only the main 10-K document.
 
@@ -128,7 +126,7 @@ uv run ruff format .
 uv run ty check .
 ```
 
-The tests don't use the network. PDF tests are skipped if Chromium is not installed.
+The tests don't use the network. PDF tests are skipped if Chromium is not installed. GitHub Actions runs the same checks on every push.
 
 ## AI usage
 

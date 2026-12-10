@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from settings import Settings
+from sec_ingestion.settings import Settings
 
 ENVIRONMENT = {
     "UA": "Test test@example.com",

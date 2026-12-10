@@ -5,7 +5,7 @@ import pytest
 import requests
 from click.testing import CliRunner
 
-from main import main
+from sec_ingestion.cli import main
 
 TICKERS_URL = "https://example.com/tickers.json"
 PAGES = {
@@ -77,8 +77,12 @@ def test_downloads_each_ticker_once(tmp_path: Path, requested_urls: list[str]) -
     )
 
     assert result.exit_code == 0, result.output
-    assert (tmp_path / "AAA-10k-2026-02-01.htm").read_text() == "report A"
-    assert (tmp_path / "BBB-10k-2026-02-01.htm").read_text() == "report B"
+    assert (
+        tmp_path / "AAA-10k-2026-02-01" / "AAA-10k-2026-02-01.htm"
+    ).read_text() == "report A"
+    assert (
+        tmp_path / "BBB-10k-2026-02-01" / "BBB-10k-2026-02-01.htm"
+    ).read_text() == "report B"
     assert requested_urls.count(TICKERS_URL) == 1
     assert len(requested_urls) == len(set(requested_urls))
 
@@ -89,7 +93,7 @@ def test_one_failure_does_not_stop_the_rest(tmp_path: Path) -> None:
     assert result.exit_code == 1
     assert "Unknown ticker: NOPE" in result.output
     assert "1 of 2 failed: NOPE" in result.output
-    assert (tmp_path / "BBB-10k-2026-02-01.htm").exists()
+    assert (tmp_path / "BBB-10k-2026-02-01" / "BBB-10k-2026-02-01.htm").exists()
 
 
 def test_requires_a_ticker() -> None:
@@ -119,8 +123,12 @@ def test_uses_the_predecessor_when_a_new_company_has_no_10k(
     result = CliRunner().invoke(main, ["NEW", "BBB", "--output-dir", str(tmp_path)])
 
     assert result.exit_code == 0, result.output
-    assert (tmp_path / "NEW-10k-2026-02-01.htm").read_text() == "report A"
-    assert (tmp_path / "BBB-10k-2026-02-01.htm").read_text() == "report B"
+    assert (
+        tmp_path / "NEW-10k-2026-02-01" / "NEW-10k-2026-02-01.htm"
+    ).read_text() == "report A"
+    assert (
+        tmp_path / "BBB-10k-2026-02-01" / "BBB-10k-2026-02-01.htm"
+    ).read_text() == "report B"
 
 
 def test_explains_a_missing_10k_after_a_reorganization() -> None:
@@ -129,3 +137,12 @@ def test_explains_a_missing_10k_after_a_reorganization() -> None:
     assert result.exit_code == 1
     assert "New Parent (CIK 3)" in result.output
     assert "SEC_PREDECESSOR_CIKS" in result.output
+
+
+def test_pdf_output_saves_only_the_pdf(tmp_path: Path, chromium: None) -> None:
+    result = CliRunner().invoke(
+        main, ["AAA", "--output", "pdf", "--output-dir", str(tmp_path)]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert [path.name for path in tmp_path.rglob("*")] == ["AAA-10k-2026-02-01.pdf"]

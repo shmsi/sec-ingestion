@@ -1,6 +1,7 @@
 import logging
 from contextlib import nullcontext
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import click
 import requests
@@ -8,9 +9,10 @@ from playwright.sync_api import Browser
 from playwright.sync_api import Error as PlaywrightError
 from pydantic import ValidationError
 
-from sec_ingestion.pdf import open_browser, render_pdf
+from sec_ingestion.pdf import open_browser
+from sec_ingestion.pipeline import fetch_report, generate_pdf
 from sec_ingestion.sec_client import ReportNotFoundError, SecClient, find_cik
-from settings import Settings
+from sec_ingestion.settings import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -21,18 +23,11 @@ def save_report(
     client: SecClient, ticker: str, cik: int, output_dir: Path, browser: Browser | None
 ) -> Path:
     """Save a company's latest 10-K, as PDF if a browser is given and HTML otherwise."""
-    report = client.fetch_latest_10k(ticker, cik)
-    if browser:
-        extension = "pdf"
-        content = render_pdf(browser, report.url, report.html, client.fetch)
-    else:
-        extension = "htm"
-        content = report.html
-
-    output_dir.mkdir(parents=True, exist_ok=True)
-    path = output_dir / f"{ticker}-10k-{report.filing_date}.{extension}"
-    path.write_bytes(content)
-    return path
+    if browser is None:
+        return fetch_report(client, ticker, cik, output_dir)
+    with TemporaryDirectory() as html_dir:
+        html_path = fetch_report(client, ticker, cik, Path(html_dir))
+        return generate_pdf(browser, html_path, output_dir)
 
 
 def download_reports(
@@ -49,7 +44,7 @@ def download_reports(
         try:
             cik = find_cik(companies, ticker)
             path = save_report(client, ticker, cik, output_dir, browser)
-        except (ReportNotFoundError, requests.RequestException, PlaywrightError) as err:
+        except (ReportNotFoundError, OSError, PlaywrightError) as err:
             failed.append(ticker)
             logger.debug("Download failed for %s", ticker, exc_info=True)
             click.secho(f"✗ {ticker}: {err}", fg="red", err=True)
@@ -91,10 +86,9 @@ def main(tickers: tuple[str, ...], output_format: str, output_dir: Path) -> None
     unique_tickers = list(dict.fromkeys(ticker.upper() for ticker in tickers))
     try:
         with (
-            requests.Session() as session,
+            SecClient(settings) as client,
             open_browser() if output_format == "pdf" else nullcontext() as browser,
         ):
-            client = SecClient(session, settings)
             failed = download_reports(client, unique_tickers, output_dir, browser)
     except PlaywrightError as err:
         raise click.ClickException(
@@ -106,7 +100,3 @@ def main(tickers: tuple[str, ...], output_format: str, output_dir: Path) -> None
         raise click.ClickException(
             f"{len(failed)} of {len(unique_tickers)} failed: {', '.join(failed)}"
         )
-
-
-if __name__ == "__main__":
-    main()

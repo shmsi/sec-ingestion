@@ -180,3 +180,21 @@ Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
 
 > push
 
+## 2026-12-10 22:20:33 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> How would you restructure this repo based on python best practices
+
+## 2026-12-10 22:22:01 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> okay sounds good
+
+## 2026-12-10 22:27:00 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> yes directly to main
+

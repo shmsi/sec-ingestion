@@ -4,11 +4,12 @@ from pathlib import Path
 
 import pytest
 import requests
+from playwright.sync_api import Browser
 from pypdf import PdfReader
 
 from sec_ingestion.pipeline import fetch_report, find_image_names, generate_pdf
 from sec_ingestion.sec_client import Report, SecClient
-from settings import Settings
+from sec_ingestion.settings import Settings
 
 PIXEL = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
@@ -44,11 +45,6 @@ def test_fetch_report_stores_html_with_its_images(
 
     monkeypatch.setattr(
         SecClient,
-        "fetch_companies",
-        lambda _client: {"0": {"cik_str": 1, "ticker": "AAA"}},
-    )
-    monkeypatch.setattr(
-        SecClient,
         "fetch_latest_10k",
         lambda _client, _ticker, _cik: Report(
             url="https://example.com/archives/1/0261/report.htm",
@@ -58,7 +54,8 @@ def test_fetch_report_stores_html_with_its_images(
     )
     monkeypatch.setattr(SecClient, "fetch", fetch)
 
-    path = fetch_report("AAA", settings, tmp_path)
+    with SecClient(settings) as client:
+        path = fetch_report(client, "AAA", 1, tmp_path)
 
     assert path == tmp_path / "AAA-10k-2026-02-01" / "AAA-10k-2026-02-01.htm"
     assert path.read_bytes() == HTML
@@ -67,7 +64,7 @@ def test_fetch_report_stores_html_with_its_images(
 
 
 def test_generate_pdf_uses_only_stored_files(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, chromium: None
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, browser: Browser
 ) -> None:
     def no_network(*_args: object, **_kwargs: object) -> None:
         raise AssertionError("The PDF step must not use the network")
@@ -78,7 +75,7 @@ def test_generate_pdf_uses_only_stored_files(
     html_path.write_bytes(HTML)
     (html_path.parent / "chart.png").write_bytes(PIXEL)
 
-    path = generate_pdf(html_path, tmp_path / "pdf")
+    path = generate_pdf(browser, html_path, tmp_path / "pdf")
 
     assert path == tmp_path / "pdf" / "AAA-10k.pdf"
     page = PdfReader(path).pages[0]
@@ -87,10 +84,10 @@ def test_generate_pdf_uses_only_stored_files(
 
 
 def test_generate_pdf_fails_when_a_stored_image_is_missing(
-    tmp_path: Path, chromium: None
+    tmp_path: Path, browser: Browser
 ) -> None:
     html_path = tmp_path / "AAA-10k.htm"
     html_path.write_bytes(HTML)
 
     with pytest.raises(FileNotFoundError):
-        generate_pdf(html_path, tmp_path)
+        generate_pdf(browser, html_path, tmp_path)

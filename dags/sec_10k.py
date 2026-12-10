@@ -28,11 +28,14 @@ def fetch_html(ticker: str, html_dir: str) -> str:
     from pathlib import Path
 
     from sec_ingestion.pipeline import fetch_report
-    from settings import Settings
+    from sec_ingestion.sec_client import SecClient, find_cik
+    from sec_ingestion.settings import Settings
 
     settings = Settings()
     logging.basicConfig(level=settings.log_level)
-    return str(fetch_report(ticker, settings, Path(html_dir)))
+    with SecClient(settings) as client:
+        cik = find_cik(client.fetch_companies(), ticker)
+        return str(fetch_report(client, ticker, cik, Path(html_dir)))
 
 
 @task.external_python(
@@ -42,10 +45,12 @@ def generate_pdf(html_path: str, pdf_dir: str) -> str:
     import logging
     from pathlib import Path
 
+    from sec_ingestion.pdf import open_browser
     from sec_ingestion.pipeline import generate_pdf
 
     logging.basicConfig(level=logging.INFO)
-    return str(generate_pdf(Path(html_path), Path(pdf_dir)))
+    with open_browser() as browser:
+        return str(generate_pdf(browser, Path(html_path), Path(pdf_dir)))
 
 
 @task_group
