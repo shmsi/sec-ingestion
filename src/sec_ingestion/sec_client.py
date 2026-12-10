@@ -1,0 +1,105 @@
+import logging
+import time
+from datetime import date
+
+import requests
+from pydantic import BaseModel, ConfigDict
+
+from settings import Settings
+
+logger = logging.getLogger(__name__)
+
+TIMEOUT_SECONDS = 30
+# SEC allows at most 10 requests per second.
+REQUEST_INTERVAL_SECONDS = 0.1
+
+
+class ReportNotFoundError(Exception):
+    """No 10-K can be found for the requested ticker."""
+
+
+class Filing(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    accession_number: str
+    filing_date: date
+    primary_document: str
+
+
+class Report(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    url: str
+    filing_date: date
+    html: bytes
+
+
+def find_cik(companies: dict[str, dict], ticker: str) -> int:
+    """Return the CIK for a ticker from SEC's company_tickers.json content."""
+    for company in companies.values():
+        if company["ticker"] == ticker:
+            return company["cik_str"]
+    raise ReportNotFoundError(f"Unknown ticker: {ticker}")
+
+
+def find_latest_10k(filings: dict[str, list]) -> Filing:
+    """Return the most recently filed 10-K, ignoring amendments (10-K/A)."""
+    rows = zip(
+        filings["form"],
+        filings["accessionNumber"],
+        filings["filingDate"],
+        filings["primaryDocument"],
+        strict=True,
+    )
+    reports = [
+        Filing(
+            accession_number=accession_number,
+            filing_date=filing_date,
+            primary_document=primary_document,
+        )
+        for form, accession_number, filing_date, primary_document in rows
+        if form == "10-K"
+    ]
+    if not reports:
+        raise ReportNotFoundError("No 10-K among the recent filings")
+    return max(reports, key=lambda report: report.filing_date)
+
+
+class SecClient:
+    """Client for SEC's EDGAR endpoints."""
+
+    def __init__(self, session: requests.Session, settings: Settings) -> None:
+        self._session = session
+        self._settings = settings
+
+    def _get(self, url: str) -> requests.Response:
+        time.sleep(REQUEST_INTERVAL_SECONDS)
+        response = self._session.get(
+            url,
+            headers={"User-Agent": self._settings.user_agent},
+            timeout=TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        return response
+
+    def fetch_companies(self) -> dict[str, dict]:
+        """Fetch SEC's list of companies with their tickers and CIKs."""
+        return self._get(str(self._settings.sec_tickers_url)).json()
+
+    def fetch_latest_10k(self, ticker: str, cik: int) -> Report:
+        """Fetch a company's latest 10-K."""
+        submissions_url = f"{self._settings.sec_submissions_url}/CIK{cik:010d}.json"
+        filing = find_latest_10k(self._get(submissions_url).json()["filings"]["recent"])
+        logger.info(
+            "Latest 10-K for %s is %s, filed %s",
+            ticker,
+            filing.accession_number,
+            filing.filing_date,
+        )
+        accession = filing.accession_number.replace("-", "")
+        url = f"{self._settings.sec_archives_url}/{cik}/{accession}/{filing.primary_document}"
+        return Report(url=url, filing_date=filing.filing_date, html=self.fetch(url))
+
+    def fetch(self, url: str) -> bytes:
+        """Fetch the raw content of a file in SEC's archives."""
+        return self._get(url).content
