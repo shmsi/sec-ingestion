@@ -1,6 +1,20 @@
+# Notes From Author 
+
+This project is build by me using claude code (Opus 5.5). I used AI because it simply does not make sense to code by hand 
+anymore. I directed AI to use the tools I prefer (such as Pydantic, click, uv, ruff etc, for the latter two insructions come from my global CLAUDE.md).
+In the past, I have built far more complex data pipelines and python programs by manually. 
+
+I made sure that I understand everything in the repo and take full responsibilty for it. 
+
+See the prompt log for details.
+
+Cheers,<br>
+Shamsi
+
 # SEC 10-K downloader
 
 Command-line tool that downloads the latest 10-K (annual report) of one or more companies from SEC's EDGAR API and saves it as HTML or PDF. The same steps also run as an [Airflow pipeline](#airflow-pipeline).
+
 
 ## Setup
 
@@ -14,7 +28,14 @@ cp .env.example .env
 
 On Linux, add `--with-deps` to the `playwright install` command to install the system libraries Chromium needs.
 
-Then set `UA` in `.env` to your name and email. SEC requires contact details and rejects requests without them.
+> [!IMPORTANT]
+> **Set your user agent before running anything.** Open `.env` and replace the placeholder in `UA` with your own name and email:
+>
+> ```
+> UA="Jane Doe jane.doe@example.com"
+> ```
+>
+> SEC requires contact details on every request. Without them, downloads fail with `403 Forbidden`, and SEC's error page misleadingly says "Request Rate Threshold Exceeded".
 
 ## Usage
 
@@ -114,8 +135,9 @@ Design choices:
 ## Limitations
 
 - The command-line tool does not retry failed requests. The Airflow pipeline does.
+- Since there are no retries in CMD, it coudl error out with rate limiting if many tickers are passed as argument, but Airflow handles it properly.
 - Only the recent filing history is searched. SEC keeps at least one year or 1,000 filings there, so a company that files late could be missed.
-- Exhibits are not included, only the main 10-K document.
+
 
 ## Development
 
@@ -128,6 +150,3 @@ uv run ty check .
 
 The tests don't use the network. PDF tests are skipped if Chromium is not installed. GitHub Actions runs the same checks on every push.
 
-## AI usage
-
-This project was built with Claude Code. The prompts are in [PROMPT_LOG.md](PROMPT_LOG.md), recorded by the hook in `.claude/`.

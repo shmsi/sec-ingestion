@@ -198,3 +198,15 @@ Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
 
 > yes directly to main
 
+## 2026-12-10 22:39:52 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> Please highilgt the user agent part for the reader to not miss it, it is an important step
+
+## 2026-12-10 22:41:50 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> How many times in a year does a company file this report
+
