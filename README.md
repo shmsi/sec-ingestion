@@ -1,10 +1,10 @@
 # Notes From Author 
 
 This project is built by me using claude code (Opus 5.5). I used AI because it simply does not make sense to code by hand 
-anymore. I directed AI to use the tools I prefer (such as Pydantic, click, uv, ruff etc, for the latter two insructions come from my global CLAUDE.md).
+anymore. I directed AI to use the tools I prefer (such as Pydantic, click, uv, ruff etc, for the latter two instructions come from my global CLAUDE.md).
 In the past, I have built far more complex data pipelines and python programs manually. 
 
-I made sure that I understand everything in the repo and take full responsibilty for it. 
+I made sure that I understand everything in the repo and take full responsibility for it. 
 
 See the prompt log for details.
 
@@ -49,7 +49,7 @@ PDFs are saved as `downloads/<TICKER>-10k-<filing date>.pdf`. HTML reports get a
 
 | Option | Description | Default |
 |---|---|---|
-| `-o`, `--output` | `html` or `pdf` | `html` |
+| `-o`, `--output` | `htm` or `pdf` | `htm` |
 | `--output-dir` | Folder to save the reports in | `downloads` |
 
 If a ticker fails, the others are still downloaded, and the command exits with code 1.
@@ -148,5 +148,16 @@ uv run ruff format .
 uv run ty check .
 ```
 
-The tests don't use the network. PDF tests are skipped if Chromium is not installed. GitHub Actions runs the same checks on every push.
+The tests don't use the network. PDF tests are skipped if Chromium is not installed.
+
+## Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yaml) runs on every push, on a clean Linux machine:
+
+1. Install the locked dependencies (`uv sync --locked`, which fails if `uv.lock` is out of date) and Chromium.
+2. Check linting and formatting with Ruff.
+3. Check types with ty.
+4. Run all tests, including the PDF tests.
+
+It needs no secrets, because the tests don't contact SEC. The Docker image and the Airflow DAG are not covered by CI.
 

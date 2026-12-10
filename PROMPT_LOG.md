@@ -210,3 +210,17 @@ Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
 
 > How many times in a year does a company file this report
 
+## 2026-12-10 22:49:54 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> add CI part to readme as well
+
+## 2026-12-10 22:51:12 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> i fixed them rebase on it 
+> 
+> also i think defualt file format is htm not html
+

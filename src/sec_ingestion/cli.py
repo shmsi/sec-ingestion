@@ -59,8 +59,8 @@ def download_reports(
     "-o",
     "--output",
     "output_format",
-    type=click.Choice(["html", "pdf"], case_sensitive=False),
-    default="html",
+    type=click.Choice(["htm", "pdf"], case_sensitive=False),
+    default="htm",
     show_default=True,
     help="File format to save the reports in.",
 )
