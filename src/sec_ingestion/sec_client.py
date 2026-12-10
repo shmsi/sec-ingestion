@@ -12,6 +12,8 @@ logger = logging.getLogger(__name__)
 TIMEOUT_SECONDS = 30
 # SEC allows at most 10 requests per second.
 REQUEST_INTERVAL_SECONDS = 0.1
+# Filed when a new company takes over the registration of an existing one.
+SUCCESSOR_FORM = "8-K12B"
 
 
 class ReportNotFoundError(Exception):
@@ -65,6 +67,20 @@ def find_latest_10k(filings: dict[str, list]) -> Filing:
     return max(reports, key=lambda report: report.filing_date)
 
 
+def describe_missing_10k(submissions: dict) -> str:
+    """Explain why a company has no 10-K, pointing out a recent reorganization."""
+    message = (
+        f"No 10-K among the recent filings of {submissions['name']} "
+        f"(CIK {int(submissions['cik'])})"
+    )
+    if SUCCESSOR_FORM in submissions["filings"]["recent"]["form"]:
+        message += (
+            f". It filed an {SUCCESSOR_FORM}, so it probably replaced another company: "
+            "add that company's CIK to SEC_PREDECESSOR_CIKS"
+        )
+    return message
+
+
 class SecClient:
     """Client for SEC's EDGAR endpoints."""
 
@@ -86,10 +102,28 @@ class SecClient:
         """Fetch SEC's list of companies with their tickers and CIKs."""
         return self._get(str(self._settings.sec_tickers_url)).json()
 
+    def _fetch_submissions(self, cik: int) -> dict:
+        return self._get(
+            f"{self._settings.sec_submissions_url}/CIK{cik:010d}.json"
+        ).json()
+
     def fetch_latest_10k(self, ticker: str, cik: int) -> Report:
         """Fetch a company's latest 10-K."""
-        submissions_url = f"{self._settings.sec_submissions_url}/CIK{cik:010d}.json"
-        filing = find_latest_10k(self._get(submissions_url).json()["filings"]["recent"])
+        submissions = self._fetch_submissions(cik)
+        try:
+            filing = find_latest_10k(submissions["filings"]["recent"])
+        except ReportNotFoundError as err:
+            predecessor = self._settings.sec_predecessor_ciks.get(cik)
+            if predecessor is None:
+                raise ReportNotFoundError(describe_missing_10k(submissions)) from err
+            logger.warning(
+                "%s has no 10-K under CIK %d, using its predecessor %d",
+                ticker,
+                cik,
+                predecessor,
+            )
+            cik = predecessor
+            filing = find_latest_10k(self._fetch_submissions(cik)["filings"]["recent"])
         logger.info(
             "Latest 10-K for %s is %s, filed %s",
             ticker,

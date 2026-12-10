@@ -20,4 +20,5 @@ class Settings(BaseSettings):
     sec_tickers_url: HttpUrl
     sec_submissions_url: HttpUrl
     sec_archives_url: HttpUrl
+    sec_predecessor_ciks: dict[int, int] = {}
     log_level: Annotated[LogLevel, BeforeValidator(str.upper)] = "INFO"

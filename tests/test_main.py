@@ -12,6 +12,7 @@ PAGES = {
     TICKERS_URL: {
         "0": {"cik_str": 1, "ticker": "AAA"},
         "1": {"cik_str": 2, "ticker": "BBB"},
+        "2": {"cik_str": 3, "ticker": "NEW"},
     },
     **{
         f"https://example.com/submissions/CIK000000000{cik}.json": {
@@ -25,6 +26,18 @@ PAGES = {
             }
         }
         for cik in (1, 2)
+    },
+    "https://example.com/submissions/CIK0000000003.json": {
+        "name": "New Parent",
+        "cik": "0000000003",
+        "filings": {
+            "recent": {
+                "form": ["8-K12B"],
+                "accessionNumber": ["0-26-9"],
+                "filingDate": ["2026-07-01"],
+                "primaryDocument": ["event.htm"],
+            }
+        },
     },
     "https://example.com/archives/1/0261/report.htm": "report A",
     "https://example.com/archives/2/0261/report.htm": "report B",
@@ -54,6 +67,7 @@ def requested_urls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setenv("SEC_TICKERS_URL", TICKERS_URL)
     monkeypatch.setenv("SEC_SUBMISSIONS_URL", "https://example.com/submissions")
     monkeypatch.setenv("SEC_ARCHIVES_URL", "https://example.com/archives")
+    monkeypatch.setenv("SEC_PREDECESSOR_CIKS", "{}")
     return urls
 
 
@@ -95,3 +109,23 @@ def test_pdf_output_explains_how_to_install_a_missing_browser(
 
 def test_rejects_unknown_output_format() -> None:
     assert CliRunner().invoke(main, ["AAA", "--output", "docx"]).exit_code == 2
+
+
+def test_uses_the_predecessor_when_a_new_company_has_no_10k(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SEC_PREDECESSOR_CIKS", '{"3": 1, "2": 1}')
+
+    result = CliRunner().invoke(main, ["NEW", "BBB", "--output-dir", str(tmp_path)])
+
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "NEW-10k-2026-02-01.htm").read_text() == "report A"
+    assert (tmp_path / "BBB-10k-2026-02-01.htm").read_text() == "report B"
+
+
+def test_explains_a_missing_10k_after_a_reorganization() -> None:
+    result = CliRunner().invoke(main, ["NEW"])
+
+    assert result.exit_code == 1
+    assert "New Parent (CIK 3)" in result.output
+    assert "SEC_PREDECESSOR_CIKS" in result.output

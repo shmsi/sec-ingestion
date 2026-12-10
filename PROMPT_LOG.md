@@ -131,3 +131,21 @@ Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
 
 > I think it is a good checkpoint to commit
 
+## 2026-12-10 21:30:21 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> create .env.example file and commit it as well
+
+## 2026-12-10 21:31:05 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> lets try  The Exxon failure again
+
+## 2026-12-10 21:33:42 CET
+
+Session: `47caf429-75c9-4dca-b675-d3fb7a949787`
+
+> yes
+
