@@ -30,7 +30,7 @@ Command-line tool that downloads the latest 10-K (annual report) of one or more 
 
 **What I would do next**
 
-1. Run the pipeline daily and skip filings that were already processed, using SEC's accession number.
+1. Check daily for new 10-Ks and process only those, using SEC's accession number to recognize filings we already have. Each company files once a year, but on different dates.
 2. Store the reports in S3 and expose them to other teams through an API.
 3. Retry only temporary errors, so that a mistyped ticker fails immediately.
 4. Test the Docker image and the DAG in CI.
